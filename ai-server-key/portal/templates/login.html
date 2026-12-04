@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}員工登入 · AI Server Key{% endblock %}
+{% block main %}
+<section class="gate">
+  <p class="kicker">員工</p>
+  <h1>貼上你嘅 key</h1>
+  <p class="deck">伺服器會 hash 一次再對 <code>data/keys.json</code>。status 要係 active，而且未過期。</p>
+  {% if error %}
+  <p class="banner bad" role="alert">{{ error }}</p>
+  {% endif %}
+  <form method="post" action="{% url 'login' %}">
+    {% csrf_token %}
+    <label for="key">Private Key
+      <input id="key" name="key" type="text" required spellcheck="false" autocomplete="off" placeholder="貼上管理頁俾你嗰條">
+    </label>
+    <div class="actions">
+      <button type="submit">登入</button>
+      <code>POST /login/</code>
+    </div>
+  </form>
+  <p class="hint">連續估錯 5 次會鎖 60 秒。把正確 key 唔受影響。鎖只係擋亂撞。</p>
+</section>
+{% endblock %}

@@ -1,0 +1,8 @@
+.venv
+**/__pycache__
+**/.pytest_cache
+data/chroma
+data/app.db
+data/company.sqlite
+tests
+.git

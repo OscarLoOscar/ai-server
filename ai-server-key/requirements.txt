@@ -1,0 +1,24 @@
+# ============================================================
+# ai-server-key · Website 1（Django 發 token + 到期日）
+# 呢個 file 淨係裝 Django。
+# AI server（Case 3：FastAPI + LlamaIndex + Ollama）係第二個
+# 項目，dependencies 第時分開另一個 file 處理。
+# ============================================================
+
+Django>=4.2,<5   # 需要 Python 3.8+；裝：pip install -r requirements.txt
+
+# ---- 將來 Case 3（FastAPI + LlamaIndex + Ollama）會再加（而家未用）----
+# fastapi
+# uvicorn[standard]
+# sse-starlette
+# pyjwt
+# llama-index
+# llama-index-llms-ollama
+# llama-index-embeddings-ollama
+# llama-index-vector-stores-chroma
+# llama-index-readers-file
+# chromadb
+# pypdf
+# pandas
+# openpyxl
+# sqlalchemy

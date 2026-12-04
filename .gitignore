@@ -1,0 +1,65 @@
+# macOS
+.DS_Store
+*.swp
+*.swo
+
+# Logs
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Virtual environments
+.venv/
+.venv*/
+**/.venv/
+**/.venv*/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Node
+node_modules/
+
+# IDE
+.idea/
+.vscode/
+
+# -------------------------------------------------------------------
+# Generated / local data (never commit)
+# -------------------------------------------------------------------
+ai-server/data/app.db
+ai-server/data/chroma/
+ai-server/data/company.sqlite
+ai-server/data/excel_cache.sqlite
+ai-server/data/excel_cache.sqlite.tmp
+ai-server/data/ingest_manifest.json
+
+# Load-test corpora / generated test indexes
+ai-server/data/loadtest_*/
+ai-server/data/loadtest_baseline/
+ai-server/data/loadtest_1000/
+ai-server/data/loadtest_10mb/
+
+# All local documents are private runtime data, regardless of format.
+ai-server/data/docs/**
+!ai-server/data/docs/**/
+!ai-server/data/docs/scanned/.gitkeep
+
+# Website 1 token / audit store
+ai-server-key/data/keys.json
+ai-server-key/data/audit.json
+ai-server-key/data/keys.md
+ai-server-key/data/audit.md
+ai-server-key/data/*.tmp
+
+# Docker
+*.pid

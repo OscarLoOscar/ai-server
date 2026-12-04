@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>POPO · AI Server</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect rx='8' width='32' height='32' fill='%230b57d0'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='16' fill='white' font-family='sans-serif'%3EP%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <style>[x-cloak]{display:none !important}</style>
+</head>
+<body>
+  <div id="boot" class="boot" aria-busy="true">
+    <div class="sk"><i></i><i></i><i></i></div>
+  </div>
+  <noscript><p class="banner bad noscript">呢個頁要開 JavaScript。</p></noscript>
+  <div x-data="chatApp()" x-cloak x-init="init()">
+    <div class="boot" x-show="booting" aria-busy="true">
+      <div class="sk"><i></i><i></i><i></i></div>
+    </div>
+
+    <section class="gate" x-show="!booting && !authed">
+      <div class="card">
+        <p class="kicker">員工</p>
+        <h1>貼上你嘅 key</h1>
+        <p class="deck">伺服器會 hash 一次再對 Website 1 嘅 <code>data/keys.json</code>。status 要係 active，而且未過期。登入之後 JWT 固定 10 小時。</p>
+        <p class="banner bad" role="alert" x-show="loginError" x-text="loginError"></p>
+        <form @submit.prevent="submitLogin">
+          <label for="key">Private Key
+            <input id="key" x-model="tokenInput" type="text" required spellcheck="false" autocomplete="off" placeholder="貼上管理頁俾你嗰條">
+          </label>
+          <button class="primary" type="submit" :disabled="loginBusy" x-text="loginBusy ? '核對中…' : '登入'"></button>
+        </form>
+        <p class="hint">連續估錯 5 次會鎖 60 秒。把正確 key 唔受影響。鎖只係擋亂撞。</p>
+      </div>
+    </section>
+
+    <div class="shell" x-show="!booting && authed" :class="{'show-side': sidebarOpen}">
+      <div class="scrim" @click="sidebarOpen = false"></div>
+      <aside class="side">
+        <div class="side-top">
+          <a class="mark" href="/"><span>P</span> POPO</a>
+          <button class="ghost new" type="button" @click="createConv">新對話</button>
+        </div>
+        <div class="sk side-sk" x-show="listLoading"><i></i><i></i><i></i></div>
+        <p class="empty-side" x-show="!listLoading && conversations.length === 0">未有對話</p>
+        <ul class="convs" x-show="!listLoading">
+          <template x-for="conv in conversations" :key="conv.id">
+            <li :class="{'on': conv.id === activeId}">
+              <button class="conv" type="button" @click="openConv(conv.id)" x-show="renaming !== conv.id">
+                <span class="conv-title" x-text="conv.title"></span>
+              </button>
+              <form class="rename" x-show="renaming === conv.id" @submit.prevent="commitRename(conv)">
+                <input x-model="renameDraft" @keydown.escape.prevent="renaming = null" @blur="commitRename(conv)" maxlength="80">
+              </form>
+              <span class="conv-actions" x-show="renaming !== conv.id">
+                <button type="button" class="icon" @click="startRename(conv)" aria-label="改名">改</button>
+                <button type="button" class="icon" @click="removeConv(conv)" aria-label="刪除">刪</button>
+              </span>
+            </li>
+          </template>
+        </ul>
+        <div class="side-foot">
+          <p class="who" x-text="staff"></p>
+          <p class="muted" x-show="exp">10 小時會話 · <span x-text="expLabel"></span></p>
+          <div class="foot-actions">
+            <button type="button" class="ghost" @click="ingest" :disabled="ingesting" x-text="ingesting ? '索引中…' : '索引公司資料'"></button>
+            <button type="button" class="ghost" @click="logout">登出</button>
+          </div>
+        </div>
+      </aside>
+
+      <main class="stage">
+        <header class="top">
+          <button class="icon menu" type="button" @click="sidebarOpen = !sidebarOpen" aria-label="對話清單">選單</button>
+          <div class="top-title">
+            <strong x-text="activeConv ? activeConv.title : 'POPO'"></strong>
+            <select class="agent" :value="selectedAgent" @change="setAgent($event.target.value)" :disabled="!activeId">
+              <template x-for="agent in agents" :key="agent.id">
+                <option :value="agent.id" x-text="agent.name + ' · ' + agent.model"></option>
+              </template>
+            </select>
+          </div>
+        </header>
+
+        <p class="banner bad" role="alert" x-show="healthLevel === 'bad'" x-text="healthBanner"></p>
+        <p class="banner warn" role="status" x-show="healthLevel === 'warn'" x-text="healthBanner"></p>
+        <p class="banner ok" role="status" x-show="notice" x-text="notice"></p>
+        <p class="banner bad" role="alert" x-show="chatError">
+          <span x-text="chatError"></span>
+          <button type="button" class="text" @click="retry">再試</button>
+        </p>
+        <div class="banner-row" x-show="healthLevel">
+          <button type="button" class="text" @click="checkHealth">重新檢查</button>
+        </div>
+
+        <div class="thread" x-ref="scroller">
+          <div class="hero" x-show="!activeId">
+            <p class="kicker">Gemini-style</p>
+            <h1>你好<span x-text="staff ? '，' + staff : ''"></span></h1>
+            <p class="deck">開一個對話，問員工手冊、銷售數字，或者人事。</p>
+            <button class="primary" type="button" @click="createConv">新對話</button>
+          </div>
+          <div class="hero" x-show="activeId && !messagesLoading && messages.length === 0">
+            <h1>問公司資料</h1>
+            <p class="deck">年假幾多日、茶葉蛋賣咗幾多、人事部邊個。有來源先會標出檔名同片段。</p>
+          </div>
+          <div class="sk thread-sk" x-show="messagesLoading"><i></i><i></i><i></i></div>
+          <template x-for="msg in messages" :key="msg.id">
+            <article class="msg" :class="msg.role">
+              <div class="bubble">
+                <p class="note" x-show="msg.note" x-text="msg.note"></p>
+                <div class="think" x-show="msg.thinking" x-text="msg.thinking"></div>
+                <div class="body" x-text="msg.content"></div>
+                <span class="caret" x-show="msg.pending"></span>
+              </div>
+              <ul class="cites" x-show="msg.sources && msg.sources.length">
+                <template x-for="(src, i) in msg.sources" :key="msg.id + '-' + i">
+                  <li>
+                    <strong x-text="src.file"></strong>
+                    <span x-text="src.snippet"></span>
+                  </li>
+                </template>
+              </ul>
+            </article>
+          </template>
+        </div>
+
+        <form class="composer" @submit.prevent="send">
+          <textarea x-ref="box" x-model="draft" rows="1" placeholder="問公司資料…" @keydown="onKey" :disabled="!activeId"></textarea>
+          <button class="stop" type="button" x-show="streaming" @click="stop">停止生成</button>
+          <button class="send" type="submit" x-show="!streaming" :disabled="!activeId || !draft.trim()">送出</button>
+        </form>
+        <p class="hint composer-hint">Enter 送出，Shift+Enter 換行</p>
+      </main>
+    </div>
+  </div>
+  <script src="/assets/app.js" defer></script>
+  <script src="/assets/vendor/alpine.min.js" defer></script>
+</body>
+</html>

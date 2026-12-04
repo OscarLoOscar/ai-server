@@ -1,0 +1,67 @@
+# ============================================================
+# ai-server-key · Docker Compose
+# 用法：docker compose up -d
+#
+# 注意：Mac 上面 Docker 版 Ollama 用唔到 GPU（Metal），
+#       demo 建議 Ollama 行 native（brew install ollama），
+#       container 經 host.docker.internal:11434 接過去。
+# ============================================================
+
+services:
+  # 向量庫（RAG 用）
+  chroma:
+    image: chromadb/chroma:latest
+    container_name: ai-server-chroma
+    ports:
+      - "127.0.0.1:8001:8000"
+    volumes:
+      - chroma_data:/chroma/chroma
+    restart: unless-stopped
+
+  # --- Ollama：建議 native 行，唔好用 Docker 版（只行到 CPU）---
+  # 要行 Docker 版先取消註解：
+  # ollama:
+  #   image: ollama/ollama:latest
+  #   container_name: ai-server-ollama
+  #   ports:
+  #     - "11434:11434"
+  #   environment:
+  #     - OLLAMA_KEEP_ALIVE=-1
+  #     - OLLAMA_NUM_PARALLEL=4
+  #   volumes:
+  #     - ollama_data:/root/.ollama
+  #   restart: unless-stopped
+
+  # --- Open WebUI：想快啲有個 Gemini 式 chat 前台先取消註解（接 native Ollama）---
+  # open-webui:
+  #   image: ghcr.io/open-webui/open-webui:main
+  #   container_name: ai-server-webui
+  #   ports:
+  #     - "3000:8080"
+  #   extra_hosts:
+  #     - "host.docker.internal:host-gateway"
+  #   environment:
+  #     - OLLAMA_BASE_URL=http://host.docker.internal:11434
+  #   volumes:
+  #     - webui_data:/app/backend/data
+  #   restart: unless-stopped
+
+  # --- Case 3：backend / frontend，等 code 起好先加 ---
+  # backend:
+  #   build: ./backend
+  #   ports:
+  #     - "8000:8000"
+  #   environment:
+  #     - OLLAMA_BASE_URL=http://host.docker.internal:11434
+  #     - CHROMA_HOST=chroma
+  #     - CHROMA_PORT=8000
+  #
+  # frontend:
+  #   build: ./frontend
+  #   ports:
+  #     - "8080:80"
+
+volumes:
+  chroma_data:
+  # ollama_data:
+  # webui_data:

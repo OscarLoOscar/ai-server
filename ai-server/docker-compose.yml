@@ -1,0 +1,69 @@
+# Website 2 demo: backend + frontend + Ollama + Chroma.
+# Mac 上 Docker 版 Ollama 用唔到 Metal。要 GPU 就 native `brew install ollama`，
+# 再把 backend 嘅 OLLAMA_BASE_URL 指去 http://host.docker.internal:11434。
+
+services:
+  chroma:
+    image: chromadb/chroma:latest
+    ports:
+      - "127.0.0.1:8101:8000"
+    volumes:
+      - chroma_data:/chroma/chroma
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_KEEP_ALIVE: "-1"
+      OLLAMA_NUM_PARALLEL: "4"
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+
+  backend:
+    build: .
+    ports:
+      - "127.0.0.1:8100:8100"
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      CHROMA_HOST: chroma
+      CHROMA_PORT: "8000"
+      KEYS_PATH: /data/keys.json
+      AUDIT_PATH: /data/audit.json
+      DATABASE_URL: sqlite:////srv/persist/app.db
+      DOCS_DIR: /srv/data/docs
+      SQL_DATABASE_PATH: /srv/persist/company.sqlite
+      CHROMA_PATH: /srv/persist/chroma
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the environment before starting Compose}
+      TRUST_PROXY: "0"
+      AGENT_MODE: function
+    volumes:
+      - ../ai-server-key/data:/data
+      - ./data/docs:/srv/data/docs
+      - persist:/srv/persist
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/api/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    depends_on:
+      - chroma
+      - ollama
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  chroma_data:
+  ollama_data:
+  persist:

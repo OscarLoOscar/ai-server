@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}AI · {{ user.staff_name }}{% endblock %}
+{% block main %}
+<section class="gate wide">
+  <p class="kicker">已授權</p>
+  <h1>{{ user.staff_name }}</h1>
+  <p class="deck">Cookie 入面係 hash，唔係明文 key。下面每一句都再檢查一次 status 同到期日。</p>
+  <p id="reply" class="reply">你好 {{ user.staff_name }}，AI server 正常運作</p>
+  <form id="ask">
+    <label for="q">問一句
+      <input id="q" type="text" maxlength="500" placeholder="你係邊個" autocomplete="off">
+    </label>
+    <div class="actions">
+      <button type="submit">送出</button>
+      <code>POST /ai/chat</code>
+      <a class="btn secondary" href="{% url 'logout' %}">登出</a>
+    </div>
+  </form>
+  <p class="hint">Demo 回覆，未接真正模型。呢個 request 已通過 key 檢查。</p>
+</section>
+<script>
+async function callChat(q) {
+  const reply = document.getElementById("reply");
+  const res = await fetch("{% url 'ai_chat' %}", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRFToken": document.querySelector('meta[name="csrf-token"]').content
+    },
+    body: JSON.stringify({ q })
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    reply.classList.add("bad");
+    reply.textContent = (data.error || "key 失效") + "。返回登入頁再試。";
+    return;
+  }
+  reply.classList.remove("bad");
+  reply.textContent = data.msg;
+}
+callChat("");
+document.getElementById("ask").addEventListener("submit", (event) => {
+  event.preventDefault();
+  callChat(document.getElementById("q").value.trim());
+});
+</script>
+{% endblock %}

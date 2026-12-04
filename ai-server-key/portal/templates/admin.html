@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}管理 · AI Server Key{% endblock %}
+{% block main %}
+<p class="kicker">管理</p>
+<h1>發一條 Private Key</h1>
+<p class="deck">只存 hash。呢版係唯一一次見到明文。</p>
+
+<form id="gen" action="{% url 'generate' %}" method="post">
+  {% csrf_token %}
+  <div class="fields">
+    <label for="staffName">員工名
+      <input id="staffName" name="staff_name" type="text" required maxlength="80" autocomplete="off" placeholder="Ada Chan">
+    </label>
+    <label for="expires">到期日
+      <input id="expires" name="expires_at" type="date">
+    </label>
+  </div>
+  <p class="hint">留空代表永久。到期日當日仍有效，第二日先失效。呢個係後備，漏咗撤銷都唔會永久有效。</p>
+  <div class="actions">
+    <button type="submit" id="genBtn">生成 Private Key</button>
+    <code>POST /admin/generate-key</code>
+  </div>
+</form>
+<p id="genError" class="banner bad" hidden></p>
+{% if notice %}
+<p class="banner" role="status">{{ notice }}</p>
+{% endif %}
+
+<div id="keyBox" class="pass"{% if not once %} hidden{% endif %}>
+  <div class="pass-top">
+    <span>只此一次</span>
+    <span>即刻複製</span>
+  </div>
+  <p class="pass-name" id="passMeta">{% if once %}{{ once.staff_name }}{% endif %}</p>
+  <input id="keyOutput" type="text" readonly spellcheck="false" onclick="this.select()" value="{% if once %}{{ once.key }}{% endif %}">
+  <div class="pass-top">
+    <p class="pass-foot">重新整理之後呢條明文會消失。</p>
+    <button type="button" id="copy">複製</button>
+  </div>
+</div>
+
+<section id="register">
+  <h2>已發嘅 key</h2>
+  <p class="hint">打開 <code>data/keys.json</code> 對住呢度。檔入面係 hash。流水喺 <code>data/audit.json</code>。取消 tick 再儲存，key 會恢復。</p>
+  <p class="hint">正式環境由 HR 離職名單喺 last day 停用。Demo 你人手 tick。填今日或之前會即停；填未來日期就去到嗰日先停。</p>
+  {% if rows %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>員工</th>
+          <th>狀態</th>
+          <th>到期</th>
+          <th>hash</th>
+          <th>離職</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td>{{ row.staff_name }}</td>
+          <td><span class="pill {{ row.kind }}">{{ row.label }}</span></td>
+          <td>{{ row.exp_label }}</td>
+          <td class="mono" title="{{ row.key_hash }}">{{ row.hash_prefix }}</td>
+          <td>
+            <form class="resign" action="{% url 'resign' %}" method="post">
+              {% csrf_token %}
+              <input type="hidden" name="id" value="{{ row.id }}">
+              <input type="hidden" name="resigned" value="no">
+              <label class="tick">
+                <input type="checkbox" name="resigned" value="yes"{% if row.resigned == "yes" %} checked{% endif %}>
+                離職
+              </label>
+              <input type="date" name="last_day" value="{{ row.last_value }}" aria-label="{{ row.staff_name }} last day">
+              <button type="submit">儲存</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">未發過 key。</p>
+  {% endif %}
+</section>
+<script>
+document.getElementById("gen").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const btn = document.getElementById("genBtn");
+  const err = document.getElementById("genError");
+  const box = document.getElementById("keyBox");
+  btn.disabled = true;
+  err.hidden = true;
+  try {
+    const res = await fetch("{% url 'generate' %}", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": document.querySelector('meta[name="csrf-token"]').content
+      },
+      body: JSON.stringify({
+        staff_name: document.getElementById("staffName").value.trim(),
+        expires_at: document.getElementById("expires").value || null
+      })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      err.hidden = false;
+      err.textContent = data.error || "生成失敗";
+      return;
+    }
+    document.getElementById("keyOutput").value = data.key;
+    document.getElementById("passMeta").textContent = data.staff_name + (data.expires_at ? " · 到期 " + data.expires_at : " · 無到期日");
+    box.hidden = false;
+    document.getElementById("keyOutput").focus();
+    document.getElementById("keyOutput").select();
+    const banner = document.querySelector(".banner");
+    if (banner && banner !== err) banner.remove();
+    const html = await (await fetch("{% url 'admin' %}")).text();
+    const next = new DOMParser().parseFromString(html, "text/html").getElementById("register");
+    if (next) document.getElementById("register").replaceWith(next);
+  } catch (e) {
+    err.hidden = false;
+    err.textContent = "連唔到伺服器";
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+document.getElementById("copy").addEventListener("click", async () => {
+  const input = document.getElementById("keyOutput");
+  const btn = document.getElementById("copy");
+  try {
+    await navigator.clipboard.writeText(input.value);
+    btn.textContent = "已複製";
+  } catch (e) {
+    input.focus();
+    input.select();
+    btn.textContent = "請手動複製";
+  }
+});
+</script>
+{% endblock %}

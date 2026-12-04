@@ -1,0 +1,25 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}AI Server Key{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'site.css' %}">
+</head>
+<body>
+  <header class="bar">
+    <a class="mark" href="{% url 'home' %}">POPO · AI SERVER</a>
+    <nav>
+      <a href="{% url 'home' %}">總覽</a>
+      <a href="{% url 'admin' %}">管理</a>
+      <a href="{% url 'login' %}">員工登入</a>
+    </nav>
+  </header>
+  <main>
+    {% block main %}{% endblock %}
+  </main>
+  <p class="foot">localhost demo 行 HTTP。正式環境要 HTTPS，key 先唔好明文傳。</p>
+</body>
+</html>

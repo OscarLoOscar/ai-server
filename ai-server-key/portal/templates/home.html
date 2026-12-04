@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}AI Server Key{% endblock %}
+{% block main %}
+<div class="split">
+  <div>
+    <p class="kicker">內部登入</p>
+    <h1>員工 key<br>伺服器只留 hash</h1>
+    <p class="deck">生成之後明文只出一次。離職唔係即刻斬，等到 last day 先停用。今次唔接公司 database，寫入 <code>data/keys.json</code>。</p>
+    <div class="actions">
+      <a class="btn" href="{% url 'admin' %}">去管理頁生成</a>
+      <a class="btn secondary" href="{% url 'login' %}">員工登入</a>
+    </div>
+    <section class="pass sample" aria-hidden="true">
+      <div class="pass-top">
+        <span>只此一次</span>
+        <span>STAFF PASS</span>
+      </div>
+      <p class="pass-name">生成之後，真 key 先出現喺度</p>
+      <p class="dots">························</p>
+      <p class="pass-foot">data/keys.json 只會多一筆 hash</p>
+    </section>
+  </div>
+  <ol class="beats">
+    <li>
+      <strong>管理頁生成</strong>
+      <code>POST /admin/generate-key</code>
+      <span>明文只喺呢下回應出現一次。</span>
+    </li>
+    <li>
+      <strong>員工貼 key 登入</strong>
+      <code>POST /login/ → POST /ai/chat</code>
+      <span>伺服器 hash 再對檔。status 要 active，而且未過期。</span>
+    </li>
+    <li>
+      <strong>離職 tick + last day</strong>
+      <code>POST /admin/resign</code>
+      <span>最後工作日當日先停用。未到嗰日仍然登入到。</span>
+    </li>
+  </ol>
+</div>
+<p class="hint">建議開兩個視窗：一個管理，一個員工。正式環境 last day 由 HR 名單驅動，呢度你人手 tick。</p>
+{% endblock %}
